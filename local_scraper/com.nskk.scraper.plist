@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.nskk.scraper</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__VENV__/bin/python</string>
+    <string>__SCRIPT_DIR__/scraper.py</string>
+  </array>
+
+  <!-- ログイン時に自動起動 -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- クラッシュ時に自動再起動 -->
+  <key>KeepAlive</key>
+  <true/>
+
+  <!-- 標準出力・エラーをログファイルへ -->
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/nskk-scraper.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/nskk-scraper.log</string>
+
+  <!-- 作業ディレクトリ -->
+  <key>WorkingDirectory</key>
+  <string>__SCRIPT_DIR__</string>
+
+  <!-- GCP ADC のパスを環境変数で渡す -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>GOOGLE_APPLICATION_CREDENTIALS</key>
+    <string>__HOME__/.config/gcloud/application_default_credentials.json</string>
+    <key>PATH</key>
+    <string>/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+</dict>
+</plist>

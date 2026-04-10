@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>神奈川経営研究会 例会出欠一覧</title>
+  <link rel="icon" href="data:,">
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous" />
+
+  <!-- DataTables Bootstrap 5 CSS -->
+  <link rel="stylesheet"
+        href="https://cdn.datatables.net/2.0.8/css/dataTables.bootstrap5.min.css" />
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+    .summary-card {
+      border-left: 4px solid;
+    }
+    .card-attended { border-color: #198754; }
+    .card-absent   { border-color: #dc3545; }
+    .card-noreply  { border-color: #6c757d; }
+    .card-rate     { border-color: #0d6efd; }
+    .chart-container {
+      position: relative;
+      height: 320px;
+    }
+    th { white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<div class="container-fluid py-4">
+
+  <!-- Title -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 mb-0 fw-bold">神奈川経営研究会 例会出欠一覧</h1>
+      {% if updated_at %}
+      <p class="text-muted small mb-0">最終更新: {{ updated_at }}</p>
+      {% endif %}
+    </div>
+    <a href="/api/data" class="btn btn-sm btn-outline-secondary" target="_blank">JSON データ</a>
+  </div>
+
+  <!-- Error banner -->
+  {% if error %}
+  <div class="alert alert-warning" role="alert">
+    <strong>データ取得エラー:</strong> {{ error }}
+  </div>
+  {% endif %}
+
+  {% if members %}
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card summary-card card-attended h-100">
+        <div class="card-body">
+          <div class="text-muted small">出席</div>
+          <div class="display-6 fw-bold text-success">{{ summary.attended }}</div>
+          <div class="text-muted small">/ {{ summary.total }} 名</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card summary-card card-absent h-100">
+        <div class="card-body">
+          <div class="text-muted small">欠席</div>
+          <div class="display-6 fw-bold text-danger">{{ summary.absent }}</div>
+          <div class="text-muted small">回答済み</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card summary-card card-noreply h-100">
+        <div class="card-body">
+          <div class="text-muted small">未回答</div>
+          <div class="display-6 fw-bold text-secondary">{{ summary.no_reply }}</div>
+          <div class="text-muted small">名</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card summary-card card-rate h-100">
+        <div class="card-body">
+          <div class="text-muted small">出席率（回答者中）</div>
+          <div class="display-6 fw-bold text-primary">
+            {{ "%.1f"|format(summary.rate * 100) }}%
+          </div>
+          <div class="text-muted small">{{ summary.replied }} 名回答</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">委員会別 出席状況</div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas id="attendanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member table -->
+  <div class="card">
+    <div class="card-header fw-semibold">メンバー一覧</div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table id="memberTable" class="table table-hover table-sm mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>氏名</th>
+              <th>所属委員会</th>
+              <th>役職</th>
+              <th>例会</th>
+              <th>例会前委員会</th>
+              <th>深堀会</th>
+              <th>回答日</th>
+              <th>メモ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in members %}
+            <tr>
+              <td class="text-muted">{{ m.seq }}</td>
+              <td class="fw-semibold">{{ m.name }}</td>
+              <td>{{ m.committee }}</td>
+              <td>{{ m.role }}</td>
+              <td>
+                <span class="badge bg-{{ m.attendance_badge }}">{{ m.attendance_label }}</span>
+              </td>
+              <td>{{ m.pre_meeting_label }}</td>
+              <td>{{ m.followup_label }}</td>
+              <td class="text-muted small">{{ m.reply_date or "-" }}</td>
+              <td class="text-muted small" style="max-width:200px; white-space:normal;">
+                {{ m.memo or "" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}{# end if members #}
+
+</div><!-- /container-fluid -->
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+
+<!-- jQuery (required by DataTables) -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous"></script>
+
+<!-- DataTables -->
+<script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/2.0.8/js/dataTables.bootstrap5.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<script>
+// ----------------------------------------------------------------
+// DataTables init
+// ----------------------------------------------------------------
+$(document).ready(function () {
+  $('#memberTable').DataTable({
+    language: {
+      url: 'https://cdn.datatables.net/plug-ins/2.0.8/i18n/ja.json'
+    },
+    pageLength: 25,
+    order: [[0, 'asc']],
+    columnDefs: [
+      { orderable: false, targets: [8] }   // メモ列はソート不要
+    ]
+  });
+});
+
+// ----------------------------------------------------------------
+// Chart.js — 委員会別出席状況 (grouped bar)
+// ----------------------------------------------------------------
+(function () {
+  const members = {{ members | tojson }};
+  if (!members || members.length === 0) return;
+
+  // Aggregate by committee
+  const committees = {};
+  members.forEach(function (m) {
+    const c = m.committee || '（不明）';
+    if (!committees[c]) {
+      committees[c] = { attended: 0, absent: 0, no_reply: 0 };
+    }
+    if (m.attended === true)       committees[c].attended++;
+    else if (m.attended === false) committees[c].absent++;
+    else                           committees[c].no_reply++;
+  });
+
+  const labels   = Object.keys(committees);
+  const attended = labels.map(k => committees[k].attended);
+  const absent   = labels.map(k => committees[k].absent);
+  const noReply  = labels.map(k => committees[k].no_reply);
+
+  const ctx = document.getElementById('attendanceChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: '出席',
+          data: attended,
+          backgroundColor: 'rgba(25, 135, 84, 0.8)',
+          borderColor: 'rgba(25, 135, 84, 1)',
+          borderWidth: 1,
+        },
+        {
+          label: '欠席',
+          data: absent,
+          backgroundColor: 'rgba(220, 53, 69, 0.8)',
+          borderColor: 'rgba(220, 53, 69, 1)',
+          borderWidth: 1,
+        },
+        {
+          label: '未回答',
+          data: noReply,
+          backgroundColor: 'rgba(108, 117, 125, 0.5)',
+          borderColor: 'rgba(108, 117, 125, 1)',
+          borderWidth: 1,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: {
+          callbacks: {
+            footer: function (items) {
+              const total = items.reduce((s, i) => s + i.raw, 0);
+              return '合計: ' + total + ' 名';
+            }
+          }
+        }
+      },
+      scales: {
+        x: { stacked: false },
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 1 }
+        }
+      }
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+
+# 環境・認証情報
+.env
+*.json.key
+application_default_credentials.json
+
+# macOS
+.DS_Store
+
+# Playwright
+.playwright-mcp/
+
+# IDE
+.vscode/
+.idea/
+
+# clasp
+.clasp.json
+
+# ローカル設定
+.claude/
